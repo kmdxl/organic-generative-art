@@ -1,8 +1,9 @@
-# Organic Generative Art — Phase 01: Project Foundation
+# Organic Generative Art
 
 Browser-based engine for organic, continuously evolving 3D particle scenes.
-Phase 01 contains only the technical foundation: a renderer-verification scene
-(a static point cloud), not the final artwork.
+
+- **Phase 01** — foundation and renderer verification (diagnostic point cloud).
+- **Phase 02** — particle engine and the first artwork, **Flow Study 01**.
 
 ## Stack
 
@@ -11,56 +12,92 @@ built-in WebGL 2 fallback · Vite · npm
 
 ## Requirements
 
-- Node.js `^20.19.0` or `>=22.12.0` (required by Vite 8). Node.js 26 LTS is recommended.
+- Node.js `^20.19.0` or `>=22.12.0` (Vite 8). Node.js 26 LTS is recommended.
 - A browser with WebGPU or WebGL 2.
 
 ## Getting started
 
 ```bash
 npm install
-npm run dev        # development server (http://localhost:5173)
-npm run typecheck  # TypeScript check only
+npm run dev        # http://localhost:5173
+npm run typecheck
 npm run build      # typecheck + production build into dist/
-npm run preview    # serve the production build locally
+npm run preview
 ```
 
-## Backend testing
+## Scenes and test switches
 
-| Mode | How | Expected label (dev only) |
+| URL | Result |
+| --- | --- |
+| `/` | Flow Study 01 (default) |
+| `/?scene=diagnostic` | Phase 01 diagnostic point cloud (available in all builds) |
+| `/?backend=webgl2` | Forces the WebGL 2 backend (**development only**) |
+| `/?scene=diagnostic&backend=webgl2` | Both |
+
+In development a small label shows the active backend, scene, simulation kind
+and particle count. Production builds contain no label and ignore `?backend=`.
+
+Camera: drag to orbit, wheel/pinch to zoom, right-drag to pan. A very slow
+auto-rotation runs by default (`camera.autoRotateSpeed` in the config).
+
+## Flow Study 01 — how it works
+
+Every particle belongs to one of six hand-authored **streams** (closed loops
+described by three Fourier harmonics whose phases drift slowly, so the loops
+morph). Each frame a particle:
+
+1. advances along its stream (slow segments become dense, fast ones sparse);
+2. is pulled to its moving place on the stream by a damped spring;
+3. is pushed by a two-octave **curl-noise** flow field (divergence-free, so
+   it swirls instead of clumping).
+
+Integration is semi-implicit Euler with a clamped step (`maxDelta`), a speed
+limit and hard bounds, so the state cannot explode. Initialization is fully
+deterministic (`seed` in the config).
+
+| Backend | Simulation | Particles |
 | --- | --- | --- |
-| Automatic (WebGPU, falls back to WebGL 2) | `http://localhost:5173/` | `backend: webgpu (auto)` or `backend: webgl2 (auto)` |
-| Forced WebGL 2 (`forceWebGL: true`) | `http://localhost:5173/?backend=webgl2` | `backend: webgl2 (forced)` |
+| WebGPU | TSL compute shader, state in storage buffers, one dispatch per frame, no per-frame CPU→GPU copies | 28,500 |
+| WebGL 2 | CPU loop (`CpuParticleSimulation`), no GPU compute | 6,500 |
 
-The `?backend=webgl2` switch and the backend label exist **only in development**
-(`import.meta.env.DEV`); production builds contain neither. GPU compute shaders
-are not assumed to be available on the WebGL 2 backend.
+Both implement `ParticleSimulation`. After 24 frames the GPU path does a
+one-time read-back self-check; if the state is invalid it switches to the CPU
+simulation automatically.
 
-To confirm the automatic fallback, open the page in a browser or profile where
-WebGPU is disabled (for example `chrome://flags` → *Unsafe WebGPU Support*
-off) and check that the label reads `webgl2 (auto)`.
+Rendering uses soft circular additive sprites, depth fading/tinting, and a
+subtle bloom (`RenderPipeline` + `BloomNode`), with neutral tone mapping.
 
-## Controls
+## Tuning
 
-Mouse / touch orbit camera: drag to rotate, wheel or pinch to zoom, right-drag to pan.
+Everything artistic lives in `src/config.ts`: stream shapes, thickness,
+speeds, palette, particle counts, curl strength, bloom, camera.
 
 ## Structure
 
 ```
-index.html
 src/
-  main.ts            entry point, fatal-error handling, HMR cleanup
-  app.ts             wires renderer, scene, controls, resize and render loop
-  backend.ts         backend types and the dev-only backend switch
-  renderer.ts        async WebGPURenderer creation and backend detection
-  diagnosticScene.ts static 3D point cloud (instanced sprites)
-  ui.ts              error overlay and dev-only backend label
-  style.css          full-viewport canvas styles
+  main.ts, app.ts          entry, render loop, controls, resize
+  backend.ts, renderer.ts  backend request/detection, async renderer init
+  sceneSelect.ts           ?scene= routing
+  sceneInstance.ts         common scene interface
+  diagnosticScene.ts       Phase 01 point cloud
+  artisticScene.ts         Flow Study 01 (picks GPU or CPU simulation)
+  config.ts                all parameters
+  flowField.ts             stream curves (shared layout + CPU math)
+  curlNoise.ts             CPU Perlin + curl noise
+  curlNoiseNodes.ts        TSL curl noise
+  particleData.ts          deterministic initial state and look
+  particleSimulation.ts    simulation interface
+  gpuParticleSimulation.ts WebGPU compute simulation
+  cpuParticleSimulation.ts WebGL 2 CPU simulation
+  particleMaterial.ts      sprite material
+  visualEffects.ts         render pipeline, bloom, tone mapping
+  ui.ts, style.css         error overlay, dev label
 ```
 
 ## Notes
 
-- WebGPU draws point primitives at 1 px only, so the cloud is rendered as
-  instanced camera-facing sprites (`Sprite` + `PointsNodeMaterial`), which
-  behaves the same on both backends.
-- The production bundle is about 840 kB (226 kB gzip), mostly Three.js; Vite
-  prints a chunk-size warning. Code splitting is left for a later phase.
+- WebGPU draws 1 px points only, so particles are instanced sprites
+  (`Sprite` + `PointsNodeMaterial`) on both backends.
+- The bundle is about 880 kB (238 kB gzip), mostly Three.js; Vite warns about
+  chunk size. Code splitting is left for a later phase.
