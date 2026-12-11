@@ -3,6 +3,7 @@ import { getRequestedBackend } from './backend';
 import { createArtisticScene } from './artisticScene';
 import { createDiagnosticScene } from './diagnosticScene';
 import { createRenderer } from './renderer';
+import { FLOW_STUDY_01 } from './config';
 import { getRequestedScene } from './sceneSelect';
 import type { SceneInstance } from './sceneInstance';
 import { showDevBadge, updateDevBadge } from './ui';
@@ -12,7 +13,7 @@ export interface App {
 }
 
 /** Longest simulation step accepted per frame (e.g. after a tab was hidden). */
-const MAX_FRAME_DELTA = 1 / 30;
+const MAX_FRAME_DELTA = FLOW_STUDY_01.simulation.maxDelta;
 
 /** Boots the renderer, scene, camera controls, resize handling and render loop. */
 export async function startApp(container: HTMLElement): Promise<App> {

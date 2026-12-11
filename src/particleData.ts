@@ -105,18 +105,22 @@ export function createParticleData(
       positions[o + 2] = (p0[2] as number) + oz * thickness;
       positions[o + 3] = u;
 
-      // Start with the stream's own velocity so there is no initial transient.
+      // Preserve the same random sequence while matching each particle's initial speed.
       const du = 1e-3;
       evaluateCenterline(streamParams, streamIndex, (u + du) % 1, 0, p1, 0);
-      const scale = (stream.speed * evaluateSpeedFactor(streamParams, streamIndex, u)) / du;
+      const speedJitter = (random() - 0.5) * 0.3;
+      const stiffnessJitter = (random() - 0.5) * 0.6;
+      const particleSeed = random();
+      const scale =
+        (stream.speed * evaluateSpeedFactor(streamParams, streamIndex, u) * (1 + speedJitter)) / du;
       velocities[o] = ((p1[0] as number) - (p0[0] as number)) * scale;
       velocities[o + 1] = ((p1[1] as number) - (p0[1] as number)) * scale;
       velocities[o + 2] = ((p1[2] as number) - (p0[2] as number)) * scale;
 
       meta[o] = streamIndex;
-      meta[o + 1] = (random() - 0.5) * 0.3;
-      meta[o + 2] = (random() - 0.5) * 0.6;
-      meta[o + 3] = random();
+      meta[o + 1] = speedJitter;
+      meta[o + 2] = stiffnessJitter;
+      meta[o + 3] = particleSeed;
 
       offsets[o] = ox;
       offsets[o + 1] = oy;

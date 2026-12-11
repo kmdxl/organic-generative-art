@@ -2,6 +2,10 @@ import { mulberry32 } from './random';
 
 const fade = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
 
+function lerp(t: number, a: number, b: number): number {
+  return a + t * (b - a);
+}
+
 function grad(hash: number, x: number, y: number, z: number): number {
   const h = hash & 15;
   const u = h < 8 ? x : y;
@@ -47,22 +51,21 @@ export class PerlinNoise {
     const B = (P[X + 1] as number) + Y;
     const BA = (P[B] as number) + Z;
     const BB = (P[B + 1] as number) + Z;
-    const l = (t: number, a: number, b: number): number => a + t * (b - a);
-    return l(
+    return lerp(
       w,
-      l(
+      lerp(
         v,
-        l(u, grad(P[AA] as number, x, y, z), grad(P[BA] as number, x - 1, y, z)),
-        l(u, grad(P[AB] as number, x, y - 1, z), grad(P[BB] as number, x - 1, y - 1, z)),
+        lerp(u, grad(P[AA] as number, x, y, z), grad(P[BA] as number, x - 1, y, z)),
+        lerp(u, grad(P[AB] as number, x, y - 1, z), grad(P[BB] as number, x - 1, y - 1, z)),
       ),
-      l(
+      lerp(
         v,
-        l(
+        lerp(
           u,
           grad(P[AA + 1] as number, x, y, z - 1),
           grad(P[BA + 1] as number, x - 1, y, z - 1),
         ),
-        l(
+        lerp(
           u,
           grad(P[AB + 1] as number, x, y - 1, z - 1),
           grad(P[BB + 1] as number, x - 1, y - 1, z - 1),
