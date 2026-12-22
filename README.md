@@ -1,5 +1,11 @@
 # Organic Generative Art
 
+<p>
+  <a href="https://github.com/kmdxl/organic-generative-art/actions/workflows/ci.yml"><img src="https://github.com/kmdxl/organic-generative-art/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+  <img src="https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=typescript&logoColor=white" alt="TypeScript 7" />
+  <img src="https://img.shields.io/badge/Three.js-WebGPU%20%2B%20WebGL2-black?logo=threedotjs&logoColor=white" alt="Three.js WebGPU and WebGL 2" />
+</p>
+
 Browser-based engine for organic, continuously evolving 3D particle scenes.
 
 - **Phase 01** — foundation and renderer verification (diagnostic point cloud).
